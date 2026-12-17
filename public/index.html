@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nest Socket Chat</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/socket.io/socket.io.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div id="toast-container" aria-live="polite"></div>
+
+    <!-- Join Screen -->
+    <main id="join-screen" class="join-wrapper">
+      <div class="join-card">
+        <div class="brand">
+          <div class="brand-dot"></div>
+          <h1>Nest Socket Chat</h1>
+        </div>
+        <p class="subtitle">Real-time room chat powered by NestJS &amp; Socket.IO</p>
+
+        <form id="join-form">
+          <label for="username">Username</label>
+          <input
+            id="username"
+            type="text"
+            placeholder="e.g. Harshil"
+            maxlength="24"
+            autocomplete="off"
+            required
+          />
+
+          <label for="room">Room</label>
+          <input
+            id="room"
+            type="text"
+            placeholder="e.g. general"
+            maxlength="32"
+            autocomplete="off"
+            required
+          />
+
+          <div class="quick-rooms">
+            <span>Quick join:</span>
+            <button type="button" class="chip" data-room="general">#general</button>
+            <button type="button" class="chip" data-room="backend">#backend</button>
+            <button type="button" class="chip" data-room="random">#random</button>
+          </div>
+
+          <button type="submit" id="join-btn" class="btn-primary">Join Room</button>
+        </form>
+
+        <div class="status-row">
+          <span id="join-status-dot" class="status-dot offline"></span>
+          <span id="join-status-text">Connecting...</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Chat Screen -->
+    <div id="chat-screen" class="chat-layout hidden">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div>
+            <p class="label">Current Room</p>
+            <h2 id="room-title">#general</h2>
+          </div>
+          <span id="online-count" class="badge">0</span>
+        </div>
+
+        <div class="sidebar-section">
+          <p class="label">Online Users</p>
+          <ul id="users-list" class="users-list"></ul>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="status-row">
+            <span id="chat-status-dot" class="status-dot offline"></span>
+            <span id="chat-status-text">Connecting...</span>
+          </div>
+          <button id="leave-btn" class="btn-danger">Leave Room</button>
+        </div>
+      </aside>
+
+      <section class="chat-main">
+        <header class="chat-header">
+          <div>
+            <h2 id="mobile-room-title">#general</h2>
+            <p id="typing-indicator" class="typing-text"></p>
+          </div>
+          <button id="mobile-leave-btn" class="btn-danger mobile-only">Leave</button>
+        </header>
+
+        <div id="messages" class="messages"></div>
+
+        <form id="message-form" class="composer">
+          <input
+            id="message-input"
+            type="text"
+            placeholder="Type a message..."
+            autocomplete="off"
+          />
+          <button type="submit" id="send-btn" class="btn-primary">Send</button>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>

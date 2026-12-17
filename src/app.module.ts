@@ -13,7 +13,8 @@ require('dotenv').config();
 @Module({
   imports: [
     ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '../../'),
+      rootPath: join(process.cwd(), 'public'),
+      exclude: ['/api/(.*)', '/socket.io/(.*)'],
       serveRoot: '/',
       serveStaticOptions: {
         index: false,
