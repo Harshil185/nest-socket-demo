@@ -1,102 +1,132 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="200" alt="Nest Logo" /></a>
-</p>
+# Nest Socket Chat
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A real-time, room-based chat application built with **NestJS**, **Socket.IO**, and **MongoDB**, served as a single full-stack service with a responsive dynamic UI.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+**Live Demo:** https://nest-socket-demo.onrender.com/
 
 ---
 
-## 🚀 Description
+## Features
 
-A **real-time chat application** that uses **NestJS WebSockets** for instant communication between users.  
-Users can:
-- Join chat rooms with a **username**.
-- Send and receive **real-time messages**.
-- See who is **online in the room**.
-- Get notified when users **join or leave**.
+- **Room-based messaging** with quick-join chips (`#general`, `#backend`, `#random`) or custom room names
+- **Live presence tracking** showing the online user count and active member list per room
+- **Typing indicators** with debounced `typing` / `stopTyping` Socket.IO events
+- **Timestamps** persisted in MongoDB via Mongoose (`timestamps: true`) and displayed in local time
+- **System notifications** for users joining and leaving rooms
+- **Connection status indicator** (`Connecting...` / `Connected` / `Disconnected`) and toast error alerts
+- **Single-service deployment** — NestJS serves both the WebSocket gateway and static frontend from `public/` on the same origin (zero CORS friction)
 
 ---
 
-## 🛠️ Installation
+## Architecture
 
-Clone the repository and install dependencies:
-
-```bash
-$ git clone https://github.com/Harshil185/nest-socket-demo.git
-$ cd nest-socket-demo
-$ npm install
+```text
+Browser (public/index.html, style.css, app.js)
+   │
+   │  HTTPS / WSS (same origin)
+   ▼
+NestJS Server (Render)
+   ├── ServeStaticModule  →  Serves public/ UI & /socket.io/socket.io.js
+   └── ChatGateway        →  Socket.IO WebSocket Gateway (shared HTTP port)
+           │
+           ▼
+      ChatService
+           │
+           ▼
+     MongoDB Atlas        →  Persists users & messages with createdAt timestamps
 ```
 
-## Running the app
+---
 
-```bash
-# development
-$ npm run start
+## Socket.IO Event Contract
 
-# watch mode
-$ npm run start:dev
+### Client → Server
 
-# production mode
-$ npm run start:prod
+| Event | Payload | Description |
+| --- | --- | --- |
+| `joinRoom` | `{ room: string, username: string }` | Joins a room, loads message history, and broadcasts presence |
+| `leaveRoom` | `room: string` | Leaves the room and updates the remaining members |
+| `sendMessage` | `{ room: string, message: string }` | Saves the message to MongoDB and broadcasts it to the room |
+| `typing` | `{ room: string }` | Notifies other users in the room that the sender is typing |
+| `stopTyping` | `{ room: string }` | Clears the sender's typing indicator in the room |
+
+### Server → Client
+
+| Event | Payload | Description |
+| --- | --- | --- |
+| `previousMessages` | `Array<{ sender, message, createdAt }>` | Sends saved room history to the newly joined client |
+| `newMessage` | `{ sender, message, createdAt }` | Broadcasts a new message to everyone in the room |
+| `roomUpdate` | `{ room: string, users: Array<{ socketId, username }> }` | Syncs the online user count and member list |
+| `user-joined` | `{ message: string, timestamp: string }` | Announces a user joining the room |
+| `user-left` | `{ message: string, timestamp: string }` | Announces a user leaving or disconnecting |
+| `userTyping` | `{ username: string }` | Displays the typing indicator for another user |
+| `userStopTyping` | `{ username: string }` | Removes the user from the typing indicator |
+| `error` | `{ message: string }` | Triggers a toast notification on invalid actions |
+
+---
+
+## Project Structure
+
+```text
+├── public/
+│   ├── index.html          # Join & chat screens
+│   ├── style.css           # Responsive dark UI styles
+│   └── app.js              # Same-origin Socket.IO client & UI logic
+├── src/
+│   ├── chat/
+│   │   ├── schemas/
+│   │   │   ├── message.schema.ts
+│   │   │   └── user.schema.ts
+│   │   ├── chat.gateway.ts # WebSocket event handlers & room state
+│   │   └── chat.service.ts # MongoDB persistence
+│   ├── app.module.ts       # Mongoose & ServeStaticModule setup
+│   └── main.ts             # Server bootstrap (PORT binding)
+└── package.json
 ```
 
-## License
+---
 
-Nest is [MIT licensed](LICENSE).
+## Local Setup
 
-Real-Time Chat Application with NestJS & WebSockets 🚀
-A real-time chat application built using NestJS WebSockets on the backend and HTML, JavaScript, and Socket.io on the frontend. This project demonstrates real-time communication, room-based chat, user presence tracking, and persistent storage of data.
+1. **Clone the repository**
+   ```bash
+   git clone [https://github.com/Harshil185/nest-socket-demo.git](https://github.com/Harshil185/nest-socket-demo.git)
+   cd nest-socket-demo
+   ```
 
-📌 Features
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-✅ Join a Chat Room → Users enter a username and room name to join.
+3. **Configure environment variables**
 
-✅ Real-time Messaging → Messages appear instantly in the room.
+   Create a `.env` file in the root directory with your MongoDB connection string (matching the key read in `src/app.module.ts`, e.g., `MONGO_URI`) and optional `PORT` (defaults to `3004`).
 
-✅ User Presence Tracking → See who is in the room at any time.
+4. **Run the app**
+   ```bash
+   # Development
+   npm run start:dev
 
-✅ User Join & Leave Notifications → All users see updates when someone joins or leaves.
+   # Production build
+   npm run build
+   npm run start:prod
+   ```
 
-✅ Modern UI → Fully responsive and professional design.
+5. Open `http://localhost:3004` in two browser tabs to test real-time messaging, presence, and typing indicators.
 
-✅ Data Persistence → Users and messages are stored in MongoDB.
+---
 
-🛠️ Tech Stack
+## Deployment (Render)
 
-Backend (NestJS WebSocket Server)
+Deployed as a single **Render Web Service** (required for persistent WebSocket connections):
 
-NestJS (with @nestjs/websockets)
+- **Build Command:** `npm install && npm run build`
+- **Start Command:** `npm run start:prod`
+- **Environment Variables:** MongoDB Atlas connection string (`PORT` is injected automatically by Render)
 
-Socket.io (for real-time communication)
+---
 
-MongoDB (for storing users and messages)
+## Note on Cold Starts
 
-Frontend (HTML + JavaScript Client)
-
-HTML + CSS (Styled for a professional look)
-
-JavaScript (Client-side Socket.io for WebSockets)
-
-<img width="576" height="806" alt="Screenshot from 2025-03-21 15-30-26" src="https://github.com/user-attachments/assets/f24468b9-5c9a-4536-804a-c851b4d78a63" />
-
-
-<img width="699" height="962" alt="Screenshot 2025-03-22 182211" src="https://github.com/user-attachments/assets/6ad92b51-a124-4c17-b34b-38326c9a32b2" />
-
+Because this demo runs on Render's free tier, the first request after a period of inactivity may take ~30–50 seconds while the container wakes up. Once awake, WebSocket messages are instantaneous.
