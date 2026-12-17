@@ -7,7 +7,6 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
-    "vercel-build": "nest build && mkdir -p dist/public && cp -r public/* dist/public/ && cp -r *.css dist/ && cp -r *.html dist/ && cp -r *.js dist/ && cp -r *.png dist/ && cp -r *.ico dist/",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
@@ -23,11 +22,11 @@
   "dependencies": {
     "@nestjs/common": "^10.0.0",
     "@nestjs/core": "^10.0.0",
-    "@nestjs/mongoose": "^11.0.2",
+    "@nestjs/mongoose": "^10.1.0",
     "@nestjs/platform-express": "^10.0.0",
-    "@nestjs/platform-socket.io": "^11.0.12",
-    "@nestjs/serve-static": "^5.0.4",
-    "@nestjs/websockets": "^11.0.12",
+    "@nestjs/platform-socket.io": "^10.4.22",
+    "@nestjs/serve-static": "^4.0.2",
+    "@nestjs/websockets": "^10.4.22",
     "dotenv": "^16.4.7",
     "mongoose": "^8.12.2",
     "reflect-metadata": "^0.2.0",
